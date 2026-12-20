@@ -48,7 +48,8 @@ open.MapPost  ("/sandboxes",        SandboxEndpoints.CreateSandbox);   // new sa
 
 // Everything else works in the caller's sandbox, named by ?session=ID (see SandboxSessionMiddleware).
 var api = app.MapGroup("/api").RequireSandbox();
-api.MapGet    ("/sandbox",          SandboxEndpoints.GetSandbox);      // status; also the keepalive poll
+api.MapGet("/sandbox", SandboxEndpoints.GetSandbox);      // status; also the keepalive poll
+api.MapPost("/sandbox/save", SandboxEndpoints.SaveSandbox);     // save persistent sandbox to disk (Ctrl+S)
 
 // Knowledge
 api.MapGet    ("/thoughts",         ThoughtEndpoints.GetThoughts);     // read Thoughts: ?include=children,linksTo,history,graph
