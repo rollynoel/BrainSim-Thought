@@ -193,7 +193,7 @@ document.addEventListener('keydown', event => {
             saveNoticeTimer = setTimeout(() => { if (status.textContent.startsWith('Saved ')) message(''); }, 3000);
         })
         .catch(error => message(error.message, true));
-});dotn
+});
 let lastActivityPing = performance.now();
 function recordActivity(event) {
     if (!event.isTrusted || !sandbox.available || document.hidden || sandbox.idleTimeoutMs <= 0) return;
