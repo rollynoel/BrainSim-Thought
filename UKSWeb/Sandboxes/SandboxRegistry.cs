@@ -24,13 +24,19 @@ public sealed class SandboxRegistry(SandboxSettings settings, ILogger<SandboxReg
             if (persistentSandbox is not null) return persistentSandbox;
             var store = new UKS.UKS();
             var path = settings.PersistenceFile;
-            if (path is not null && File.Exists(path) && store.LoadXml(path))
+            if (path is not null && File.Exists(path))
+            {
+                if (!store.LoadXml(path))
+                {
+                    logger.LogError("Failed to load persistent UKS from {Path}; refusing to overwrite", path);
+                    throw new InvalidOperationException($"Failed to load persistent UKS from '{path}'.");
+                }
                 logger.LogInformation("Loaded persistent UKS from {Path}", path);
+            }
             else
             {
                 store.CreateInitialStructure();
-                if (path is not null)
-                    logger.LogInformation("Initialized fresh UKS; will persist to {Path}", path);
+                if (path is not null) logger.LogInformation("Initialized fresh UKS; will persist to {Path}", path);
             }
             var id = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(IdBytes))
                 .TrimEnd('=').Replace('+', '-').Replace('/', '_');
@@ -59,14 +65,23 @@ public sealed class SandboxRegistry(SandboxSettings settings, ILogger<SandboxReg
             {
                 var dir = Path.GetDirectoryName(Path.GetFullPath(path));
                 if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                if (File.Exists(tempPath)) File.Delete(tempPath);
                 sandbox.Store.SaveXml(tempPath);
-                if (File.Exists(tempPath)) File.Move(tempPath, path, overwrite: true);
+                if (!File.Exists(tempPath) || new FileInfo(tempPath).Length == 0)
+                {
+                    if (File.Exists(tempPath)) File.Delete(tempPath);
+                    logger.LogError("Failed to save persistent UKS to {Path}: temp file missing or empty", path);
+                    errorMessage = "Failed to save UKS to disk.";
+                    return false;
+                }
+                File.Move(tempPath, path, overwrite: true);
                 sandbox.ClearUnsavedChanges();
                 logger.LogInformation("Saved persistent UKS to {Path}", path);
                 return true;
             }
             catch (Exception error)
             {
+                try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
                 logger.LogError(error, "Failed to save persistent UKS to {Path}", path);
                 errorMessage = "Failed to save UKS to disk.";
                 return false;

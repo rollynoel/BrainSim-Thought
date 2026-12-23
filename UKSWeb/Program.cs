@@ -79,4 +79,7 @@ api.MapPost   ("/runner/execute",   RunnerEndpoints.ExecuteInstruction); // exec
 api.MapGet    ("/runner/context",   RunnerEndpoints.GetContextCases);  // how a context block's cases score now (?block=)
 api.MapGet    ("/runner/program",   RunnerEndpoints.GetProgram);       // a program's code and context blocks (?task=)
 
+var sandboxSettings = app.Services.GetRequiredService<SandboxSettings>();
+if (sandboxSettings.SingleInstance) app.Services.GetRequiredService<SandboxRegistry>().GetOrCreatePersistent();
+
 await app.RunAsync();
